@@ -1,0 +1,45 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+
+# Python virtual environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Test, coverage, and tooling caches
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# Windows build and installer output
+build/
+dist/
+/desktop/packaging/Output/
+
+# Frontend dependencies, if you add npm tooling
+node_modules/
+
+# Local PostgreSQL data and backups
+/pgdata/
+/database/backups/
+
+# Playwright session data and test output
+.auth/
+playwright-report/
+test-results/
+
+# Local VOID runtime files, if stored inside the repository
+/.void/
+*.log
+
+# OS-generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
