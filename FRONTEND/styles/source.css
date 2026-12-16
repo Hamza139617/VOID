@@ -1,0 +1,86 @@
+﻿@import "tailwindcss" source(none);
+@source "../index.html";
+
+@theme {
+  --color-graphite: #101216;
+  --color-ink: #E7EAF0;
+  --color-muted: #A3ACBA;
+  --color-steel: #91A9C6;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+}
+
+.brand {
+  position: absolute;
+  z-index: 1;
+  inset: clamp(16px, 4vw, 26px) auto auto clamp(16px, 4vw, 27px);
+  gap: 11px;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: .21em;
+}
+
+.stage { overflow: hidden; }
+
+#orb {
+  width: clamp(96px, min(44vw, 50dvh), 340px);
+  aspect-ratio: 1;
+  cursor: pointer;
+}
+
+#orb:focus-visible {
+  outline: 2px solid var(--color-steel);
+  outline-offset: 5px;
+}
+
+.orb-art {
+  position: absolute;
+  pointer-events: none;
+  inset: -30%;
+  filter: hue-rotate(0deg) saturate(1) brightness(1);
+  transition: filter 460ms ease-in-out;
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+
+#orb[data-phase="listening"] .orb-art {
+  filter: hue-rotate(-12deg) saturate(1.22) brightness(1.06);
+}
+
+#orb[data-phase="thinking"] .orb-art {
+  filter: hue-rotate(13deg) saturate(.88) brightness(.95);
+}
+
+#orb[data-phase="speaking"] .orb-art {
+  filter: hue-rotate(-4deg) saturate(.73) brightness(1.16);
+}
+
+.orb-art canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+#veil { transform: rotate(-6deg); }
+
+.status {
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(28rem, 90vw);
+  text-align: center;
+  font-size: 14px;
+}
+
+@keyframes breathe {
+  from { transform: scale(.955) rotate(-7deg); }
+  to { transform: scale(1.045) rotate(7deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-art { animation: none; transition: none; }
+}
+
+@media (max-height: 300px) {
+  .status { top: calc(100% + 5px); }
+}

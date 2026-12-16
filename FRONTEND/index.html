@@ -1,0 +1,31 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>VOID</title>
+  <link rel="icon" href="assets/v.svg">
+  <link rel="stylesheet" href="styles/void.css">
+  <script defer src="scripts/orb.js"></script>
+  <script defer src="scripts/preview.js"></script>
+</head>
+<body class="min-h-dvh bg-graphite text-ink">
+  <header class="brand flex items-center">
+    <img src="assets/v.svg" width="30" height="27" alt="">
+    <h1>VOID</h1>
+  </header>
+  <main class="stage grid min-h-dvh place-items-center" aria-label="VOID preview">
+    <div class="relative">
+      <button id="orb" type="button" class="relative block rounded-full" data-phase="idle"
+        title="Preview next orb state" aria-label="Preview next orb state. Current state is Idle.">
+        <span class="orb-art" aria-hidden="true">
+          <canvas id="sphere" width="960" height="960"></canvas>
+          <canvas id="veil" width="960" height="960"></canvas>
+        </span>
+      </button>
+      <p class="status text-muted" id="status" role="status"></p>
+    </div>
+  </main>
+</body>
+</html>
