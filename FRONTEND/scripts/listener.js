@@ -12,6 +12,17 @@
   let timeout;
   let restart;
   let startupTimer;
+  let feedbackTimer;
+  let heardSound = false;
+  let receivedWords = false;
+
+  function explainSilence() {
+    if (!enabled || receivedWords) return;
+    const message = heardSound
+      ? 'The browser detected sound but returned no words. Try a short English phrase. If this persists, check your speech service connection.'
+      : 'The recognizer has reported no sound. Check the input meter under Windows Settings > System > Sound > Input, then check the microphone selected in your browser.';
+    console.warn('[VOID]', message);
+  }
 
   function display(listening, message = '') {
     orb.dataset.phase = listening ? 'listening' : 'idle';
@@ -28,6 +39,8 @@
     enabled = false;
     clearTimeout(restart);
     clearTimeout(startupTimer);
+    clearTimeout(feedbackTimer);
+    feedbackTimer = undefined;
     const previous = session;
     session = null;
     if (previous) {
@@ -56,7 +69,7 @@
     if (!result.isFinal) return;
     const command = transcript.replace(wakeWord, '').trim();
     if (command) {
-      console.log(command);
+      console.log('[VOID] Command:', command);
       resetCommand();
     } else {
       awaitingCommand = true;
@@ -76,6 +89,7 @@
     current.lang = 'en-US';
     current.continuous = true;
     current.interimResults = true;
+    let lastDraft = '';
     microphone.textContent = 'Starting microphone…';
     microphone.title = 'Allow microphone access in your browser. Select to cancel.';
     startupTimer = setTimeout(() => {
@@ -86,17 +100,39 @@
       clearTimeout(startupTimer);
       microphone.textContent = 'Mic on · Say “VOID”';
       microphone.title = 'Disable microphone';
-      console.info('[VOID] Recognition ready. Say “VOID”, then your command.');
+      console.info('[VOID] Recognition ready. Recognized words will appear here. Say “VOID” to start a command.');
+      // Some implementations start successfully but never deliver a result.
+      if (!receivedWords && feedbackTimer === undefined) {
+        feedbackTimer = setTimeout(explainSilence, 10000);
+      }
+    };
+    current.onsoundstart = () => {
+      if (session !== current) return;
+      heardSound = true;
+      console.info('[VOID] Sound detected.');
     };
     current.onspeechstart = () => {
-      if (session === current) console.info('[VOID] Speech detected.');
+      if (session !== current) return;
+      heardSound = true;
+      console.info('[VOID] Speech detected.');
+    };
+    current.onnomatch = () => {
+      if (session === current) console.warn('[VOID] No words matched. Try a short English phrase.');
     };
     current.onresult = event => {
       if (session !== current) return;
       for (let index = event.resultIndex; index < event.results.length; index++) {
         const result = event.results[index];
-        if (result.isFinal && !awaitingCommand && !wakeWord.test(result[0].transcript.trim())) {
-          console.info('[VOID] Speech recognized. Say “VOID” at the start to enter a command.');
+        const words = result[0]?.transcript.trim();
+        if (!words) continue;
+        receivedWords = true;
+        clearTimeout(feedbackTimer);
+        if (result.isFinal) {
+          console.log('[VOID] You said:', words);
+          lastDraft = '';
+        } else if (words !== lastDraft) {
+          console.info('[VOID] Hearing:', words);
+          lastDraft = words;
         }
         accept(result);
       }
@@ -130,6 +166,8 @@
     if (!window.isSecureContext) return disable('Open VOID on localhost or HTTPS to use the microphone.');
     if (!Recognition) return disable('Speech recognition is unavailable in this browser. Try Chrome.');
     enabled = true;
+    heardSound = false;
+    receivedWords = false;
     display(false);
     microphone.setAttribute('aria-pressed', 'true');
     start();
