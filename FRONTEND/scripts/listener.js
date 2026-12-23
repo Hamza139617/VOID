@@ -2,6 +2,7 @@
 
 (() => {
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let useLocal = !Recognition || /Firefox\/|FxiOS\//i.test(navigator.userAgent);
   const microphone = document.querySelector('#microphone');
   const orb = document.querySelector('#orb');
   const status = document.querySelector('#status');
@@ -18,10 +19,9 @@
 
   function explainSilence() {
     if (!enabled || receivedWords) return;
-    const message = heardSound
-      ? 'The browser detected sound but returned no words. Try a short English phrase. If this persists, check your speech service connection.'
-      : 'The recognizer has reported no sound. Check the input meter under Windows Settings > System > Sound > Input, then check the microphone selected in your browser.';
-    console.warn('[VOID]', message);
+    if (heardSound) return offerLocal();
+    feedbackTimer = undefined;
+    console.warn('[VOID] No sound reported. Check the selected microphone in your browser.');
   }
 
   function display(listening, message = '') {
@@ -55,8 +55,19 @@
     if (message) console.warn('[VOID]', message);
   }
 
-  function accept(result) {
-    const transcript = result[0].transcript.trim();
+  let lastDraft = '';
+  function accept(text, final) {
+    const transcript = text?.trim();
+    if (!transcript) return;
+    receivedWords = true;
+    clearTimeout(feedbackTimer);
+    if (final) {
+      console.log('[VOID] You said:', transcript);
+      lastDraft = '';
+    } else if (transcript !== lastDraft) {
+      console.info('[VOID] Hearing:', transcript);
+      lastDraft = transcript;
+    }
     const hasWakeWord = wakeWord.test(transcript);
     if (!awaitingCommand && !hasWakeWord) {
       display(false);
@@ -66,7 +77,7 @@
     clearTimeout(timeout);
     timeout = setTimeout(resetCommand, 10000);
     // Interim text may be revised. Only a final result can produce a command.
-    if (!result.isFinal) return;
+    if (!final) return;
     const command = transcript.replace(wakeWord, '').trim();
     if (command) {
       console.log('[VOID] Command:', command);
@@ -76,31 +87,52 @@
     }
   }
 
+  function offerLocal() {
+    useLocal = true;
+    disable('Browser transcription is unavailable. Select Enable microphone to use local English recognition.');
+  }
+
+  function ready(engine) {
+    clearTimeout(startupTimer);
+    microphone.textContent = 'Mic on · Say “VOID”';
+    microphone.title = 'Disable microphone';
+    console.info('[VOID] Recognition ready (' + engine + '). Say “VOID” to start a command.');
+  }
+
   function start() {
     if (!enabled || session) return;
+    lastDraft = '';
+    if (useLocal) {
+      const local = session = new LocalRecognition();
+      microphone.textContent = 'Loading local recognizer…';
+      microphone.title = 'Select to cancel';
+      startupTimer = setTimeout(() => disable('Local recognition timed out. Check microphone permission and retry.'), 120000);
+      local.start(
+        (text, final) => { if (session === local) accept(text, final); },
+        () => { if (session === local) ready('local English'); },
+        message => { if (session === local) disable(message); }
+      );
+      return;
+    }
     let current;
     try {
       current = new Recognition();
     } catch {
-      disable('Speech recognition is unavailable. Try Chrome on localhost.');
+      offerLocal();
       return;
     }
     session = current;
     current.lang = 'en-US';
     current.continuous = true;
     current.interimResults = true;
-    let lastDraft = '';
     microphone.textContent = 'Starting microphone…';
     microphone.title = 'Allow microphone access in your browser. Select to cancel.';
     startupTimer = setTimeout(() => {
-      if (session === current) disable('Recognition did not start. Check microphone access and try again.');
+      if (session === current) offerLocal();
     }, 20000);
     current.onstart = () => {
       if (session !== current) return;
-      clearTimeout(startupTimer);
-      microphone.textContent = 'Mic on · Say “VOID”';
-      microphone.title = 'Disable microphone';
-      console.info('[VOID] Recognition ready. Recognized words will appear here. Say “VOID” to start a command.');
+      ready('browser');
       // Some implementations start successfully but never deliver a result.
       if (!receivedWords && feedbackTimer === undefined) {
         feedbackTimer = setTimeout(explainSilence, 10000);
@@ -109,6 +141,7 @@
     current.onsoundstart = () => {
       if (session !== current) return;
       heardSound = true;
+      if (!receivedWords && feedbackTimer === undefined) feedbackTimer = setTimeout(explainSilence, 10000);
       console.info('[VOID] Sound detected.');
     };
     current.onspeechstart = () => {
@@ -123,18 +156,7 @@
       if (session !== current) return;
       for (let index = event.resultIndex; index < event.results.length; index++) {
         const result = event.results[index];
-        const words = result[0]?.transcript.trim();
-        if (!words) continue;
-        receivedWords = true;
-        clearTimeout(feedbackTimer);
-        if (result.isFinal) {
-          console.log('[VOID] You said:', words);
-          lastDraft = '';
-        } else if (words !== lastDraft) {
-          console.info('[VOID] Hearing:', words);
-          lastDraft = words;
-        }
-        accept(result);
+        accept(result[0]?.transcript, result.isFinal);
       }
     };
     current.onend = () => {
@@ -146,11 +168,10 @@
     };
     current.onerror = ({error}) => {
       if (session !== current || error === 'no-speech') return;
+      if (['network', 'language-not-supported', 'service-not-allowed'].includes(error)) return offerLocal();
       const messages = {
         'not-allowed': 'Allow microphone access in your browser, then try again.',
-        'service-not-allowed': 'Speech recognition is blocked by your browser.',
-        'audio-capture': 'Check your microphone, then try again.',
-        network: 'The speech service is unavailable. Check your connection and try again.'
+        'audio-capture': 'Check your microphone, then try again.'
       };
       disable(messages[error] || 'Recognition stopped. Enable the microphone to try again.');
     };
@@ -164,7 +185,6 @@
   microphone.addEventListener('click', () => {
     if (enabled) return disable();
     if (!window.isSecureContext) return disable('Open VOID on localhost or HTTPS to use the microphone.');
-    if (!Recognition) return disable('Speech recognition is unavailable in this browser. Try Chrome.');
     enabled = true;
     heardSound = false;
     receivedWords = false;
