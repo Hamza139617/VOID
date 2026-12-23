@@ -24,10 +24,21 @@
 #orb {
   width: clamp(96px, min(44vw, 50dvh), 340px);
   aspect-ratio: 1;
-  cursor: pointer;
 }
 
-#orb:focus-visible {
+#microphone {
+  position: absolute;
+  z-index: 1;
+  top: 20px;
+  right: 24px;
+  padding: 5px 10px;
+  border: 1px solid #303741;
+  border-radius: 6px;
+  color: var(--color-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+#microphone:focus-visible {
   outline: 2px solid var(--color-steel);
   outline-offset: 5px;
 }

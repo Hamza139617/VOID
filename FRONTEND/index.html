@@ -8,22 +8,22 @@
   <link rel="icon" href="assets/v.svg">
   <link rel="stylesheet" href="styles/void.css">
   <script defer src="scripts/orb.js"></script>
-  <script defer src="scripts/preview.js"></script>
+  <script defer src="scripts/listener.js"></script>
 </head>
 <body class="min-h-dvh bg-graphite text-ink">
   <header class="brand flex items-center">
     <img src="assets/v.svg" width="30" height="27" alt="">
     <h1>VOID</h1>
   </header>
-  <main class="stage grid min-h-dvh place-items-center" aria-label="VOID preview">
+  <button id="microphone" type="button" aria-pressed="false" title="Enable speech recognition, then say VOID">Enable microphone</button>
+  <main class="stage grid min-h-dvh place-items-center" aria-label="Voice assistant">
     <div class="relative">
-      <button id="orb" type="button" class="relative block rounded-full" data-phase="idle"
-        title="Preview next orb state" aria-label="Preview next orb state. Current state is Idle.">
+      <div id="orb" class="relative block rounded-full" data-phase="idle" aria-hidden="true">
         <span class="orb-art" aria-hidden="true">
           <canvas id="sphere" width="960" height="960"></canvas>
           <canvas id="veil" width="960" height="960"></canvas>
         </span>
-      </button>
+      </div>
       <p class="status text-muted" id="status" role="status"></p>
     </div>
   </main>
